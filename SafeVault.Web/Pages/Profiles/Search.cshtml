@@ -1,0 +1,62 @@
+@page
+@model SafeVault.Web.Pages.Profiles.SearchModel
+@{
+    ViewData["Title"] = "Find profile";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="mb-3">Find profile</h1>
+        <p class="text-muted">
+            Search for a stored profile by username. Demonstration accounts include
+            ada_vault, alan_safe, and grace_secure.
+        </p>
+
+        <form method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Input.Username" class="form-label"></label>
+                <input asp-for="Input.Username"
+                       class="form-control"
+                       autocomplete="username"
+                       maxlength="@UserProfileInput.UsernameMaxLength"
+                       aria-required="true" />
+                <span asp-validation-for="Input.Username" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+
+        @if (Model.SearchCompleted)
+        {
+            if (Model.Match is not null)
+            {
+                <div class="alert alert-success mt-4" role="status">
+                    <h2 class="h5">Profile found</h2>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">User ID</dt>
+                        <dd class="col-sm-8">@Model.Match.UserId</dd>
+                        <dt class="col-sm-4">Username</dt>
+                        <dd class="col-sm-8">@Model.Match.Username</dd>
+                        <dt class="col-sm-4">Email address</dt>
+                        <dd class="col-sm-8">@Model.Match.Email</dd>
+                    </dl>
+                    <p class="mb-0 mt-3">
+                        <a asp-page="/Profiles/Details" asp-route-id="@Model.Match.UserId">View stored profile</a>
+                    </p>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning mt-4" role="status">
+                    No profile was found for username @Model.Input.Username.
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

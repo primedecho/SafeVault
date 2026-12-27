@@ -29,4 +29,8 @@
     <ProjectReference Include="..\SafeVault.Web\SafeVault.Web.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\database.sql" Link="database.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

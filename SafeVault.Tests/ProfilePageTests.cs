@@ -1,19 +1,18 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace SafeVault.Tests;
 
 public class ProfilePageTests
 {
-    private WebApplicationFactory<Program> _factory = null!;
+    private SafeVaultWebApplicationFactory _factory = null!;
     private HttpClient _client = null!;
 
     [SetUp]
     public void SetUp()
     {
-        _factory = new WebApplicationFactory<Program>();
-        _client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        _factory = new SafeVaultWebApplicationFactory();
+        _client = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false
         });
@@ -55,13 +54,32 @@ public class ProfilePageTests
     }
 
     [Test]
-    public async Task Post_ValidProfile_DisplaysSubmittedValues()
+    public async Task Post_ValidProfile_PersistsAndDisplaysSubmittedValues()
     {
         var html = await PostProfileAsync("vault_user", "vault.user@example.com");
 
         Assert.That(html, Does.Contain("Profile accepted"));
         Assert.That(html, Does.Contain("vault_user"));
         Assert.That(html, Does.Contain("vault.user@example.com"));
+        Assert.That(html, Does.Contain("User ID"));
+
+        var searchHtml = await PostSearchAsync("vault_user");
+        Assert.That(searchHtml, Does.Contain("Profile found"));
+        Assert.That(searchHtml, Does.Contain("vault.user@example.com"));
+    }
+
+    [Test]
+    public async Task Post_DuplicateUsername_IsRejected()
+    {
+        await PostProfileAsync("vault_user", "vault.user@example.com");
+
+        var html = await PostProfileAsync("vault_user", "other.user@example.com");
+
+        Assert.That(html, Does.Not.Contain("Profile accepted"));
+        Assert.That(html, Does.Contain("That username is already taken."));
+        Assert.That(html, Does.Not.Contain("SqliteException"));
+        Assert.That(html, Does.Not.Contain("Microsoft.Data.Sqlite"));
+        Assert.That(html, Does.Not.Contain("Data Source="));
     }
 
     [Test]
@@ -88,6 +106,32 @@ public class ProfilePageTests
         Assert.That(html, Does.Contain("value=\"vault_user\""));
     }
 
+    [Test]
+    public async Task Search_InjectionPayload_DoesNotReturnDemonstrationProfiles()
+    {
+        var html = await PostSearchAsync("' OR '1'='1");
+
+        Assert.That(html, Does.Contain("No profile was found"));
+        Assert.That(html, Does.Not.Contain("ada.lovelace@example.com"));
+        Assert.That(html, Does.Not.Contain("Profile found"));
+        Assert.That(html, Does.Contain("&#x27; OR &#x27;1&#x27;=&#x27;1"));
+    }
+
+    [Test]
+    public async Task Get_DemonstrationProfileById_ReturnsStoredValues()
+    {
+        var searchHtml = await PostSearchAsync("ada_vault");
+        var idMatch = Regex.Match(searchHtml, @"/Profiles/Details/(\d+)");
+        Assert.That(idMatch.Success, Is.True);
+
+        var response = await _client.GetAsync($"/Profiles/Details/{idMatch.Groups[1].Value}");
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain("ada_vault"));
+        Assert.That(html, Does.Contain("ada.lovelace@example.com"));
+    }
+
     private async Task<string> PostProfileAsync(string username, string email)
     {
         var getResponse = await _client.GetAsync("/Profile");
@@ -106,13 +150,30 @@ public class ProfilePageTests
         return await postResponse.Content.ReadAsStringAsync();
     }
 
+    private async Task<string> PostSearchAsync(string username)
+    {
+        var getResponse = await _client.GetAsync("/Profiles/Search");
+        var getHtml = await getResponse.Content.ReadAsStringAsync();
+        var token = ExtractAntiForgeryToken(getHtml);
+
+        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Input.Username"] = username,
+            ["__RequestVerificationToken"] = token
+        });
+
+        var postResponse = await _client.PostAsync("/Profiles/Search", content);
+        Assert.That(postResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        return await postResponse.Content.ReadAsStringAsync();
+    }
+
     private static string ExtractAntiForgeryToken(string html)
     {
         var match = Regex.Match(
             html,
             "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"|value=\"([^\"]+)\"[^>]*name=\"__RequestVerificationToken\"");
 
-        Assert.That(match.Success, Is.True, "The profile form must include an anti-forgery token.");
+        Assert.That(match.Success, Is.True, "The form must include an anti-forgery token.");
         return match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value;
     }
 }

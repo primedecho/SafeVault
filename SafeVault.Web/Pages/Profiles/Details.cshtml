@@ -1,0 +1,31 @@
+@page "{id:long}"
+@model SafeVault.Web.Pages.Profiles.DetailsModel
+@{
+    ViewData["Title"] = "Stored profile";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="mb-3">Stored profile</h1>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+        }
+        else if (Model.Profile is not null)
+        {
+            <dl class="row">
+                <dt class="col-sm-4">User ID</dt>
+                <dd class="col-sm-8">@Model.Profile.UserId</dd>
+                <dt class="col-sm-4">Username</dt>
+                <dd class="col-sm-8">@Model.Profile.Username</dd>
+                <dt class="col-sm-4">Email address</dt>
+                <dd class="col-sm-8">@Model.Profile.Email</dd>
+            </dl>
+        }
+
+        <p>
+            <a asp-page="/Profiles/Search">Back to search</a>
+        </p>
+    </div>
+</div>
