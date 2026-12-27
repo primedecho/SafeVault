@@ -10,6 +10,8 @@ This directory holds project documentation for SafeVault.
 - [06-Authentication-Tests.md](06-Authentication-Tests.md) — authentication and authorization integration tests with recorded results
 - [07-Security-Audit.md](07-Security-Audit.md) — defensive security audit findings, remediations, and verification results
 - [08-Final-Security-Testing.md](08-Final-Security-Testing.md) — security regression tests, dependency review, and recorded results
+- [../REFLECTION.md](../REFLECTION.md) — reflective summary of findings, controls, debugging, tests, and AI assistance
+- [../submission/Submission.md](../submission/Submission.md) — Coursera submission notes and grading-criteria mapping
 
 The solution contains:
 
