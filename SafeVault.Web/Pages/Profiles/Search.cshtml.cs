@@ -1,10 +1,13 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using SafeVault.Web.Data;
 using SafeVault.Web.Models;
+using SafeVault.Web.Security;
 
 namespace SafeVault.Web.Pages.Profiles;
 
+[Authorize]
 public class SearchModel : PageModel
 {
     private readonly IUserProfileRepository _repository;
@@ -37,6 +40,11 @@ public class SearchModel : PageModel
         try
         {
             Match = await _repository.FindByUsernameAsync(Input.Username, cancellationToken);
+            if (Match is not null && !ProfileAccess.CanView(User, Match))
+            {
+                Match = null;
+            }
+
             SearchCompleted = true;
             return Page();
         }

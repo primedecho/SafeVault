@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using SafeVault.Web.Data;
 using SafeVault.Web.Models;
+using SafeVault.Web.Security;
 
 namespace SafeVault.Web.Pages.Account;
 
@@ -56,6 +57,14 @@ public class RegisterModel : PageModel
             return Page();
         }
 
+        var roleResult = await _userManager.AddToRoleAsync(user, AppRoles.User);
+        if (!roleResult.Succeeded)
+        {
+            _logger.LogError("Unable to assign the User role to a newly registered account.");
+            ModelState.AddModelError(string.Empty, "The account could not be created. Please try again later.");
+            return Page();
+        }
+
         try
         {
             var profileResult = await _profiles.CreateAsync(Input.Username, Input.Email, cancellationToken);
@@ -70,6 +79,6 @@ public class RegisterModel : PageModel
         }
 
         await _signInManager.SignInAsync(user, isPersistent: false);
-        return RedirectToPage("/Index");
+        return RedirectToPage("/Dashboard/Index");
     }
 }

@@ -1,10 +1,19 @@
 @using Microsoft.AspNetCore.Identity
+@using SafeVault.Web.Security
 @inject SignInManager<IdentityUser> SignInManager
-@inject UserManager<IdentityUser> UserManager
 
 <ul class="navbar-nav">
 @if (SignInManager.IsSignedIn(User))
 {
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-page="/Dashboard/Index">Dashboard</a>
+    </li>
+    @if (User.IsInRole(AppRoles.Admin))
+    {
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-page="/Admin/Index">Admin</a>
+        </li>
+    }
     <li class="nav-item">
         <span class="nav-link text-dark">@User.Identity?.Name</span>
     </li>

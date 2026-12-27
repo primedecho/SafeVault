@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using SafeVault.Web.Data;
@@ -5,6 +6,7 @@ using SafeVault.Web.Models;
 
 namespace SafeVault.Web.Pages;
 
+[Authorize]
 public class ProfileModel : PageModel
 {
     private readonly IUserProfileRepository _repository;

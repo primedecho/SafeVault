@@ -17,6 +17,11 @@ internal sealed class SafeVaultWebApplicationFactory : WebApplicationFactory<Pro
     {
         builder.UseSetting("ConnectionStrings:SafeVault", $"Data Source={DatabasePath}");
         builder.UseSetting("ConnectionStrings:Identity", $"Data Source={IdentityDatabasePath}");
+        builder.UseSetting("AdminProvisioning:Enabled", "true");
+        builder.UseSetting("AdminProvisioning:Username", AuthTestHelper.AdminUsername);
+        builder.UseSetting("AdminProvisioning:Email", "safevault.admin@example.com");
+        builder.UseSetting("AdminProvisioning:Password", AuthTestHelper.AdminPassword);
+        builder.UseEnvironment("Development");
     }
 
     protected override void Dispose(bool disposing)

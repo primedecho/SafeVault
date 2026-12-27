@@ -50,7 +50,7 @@ public class LoginModel : PageModel
                 return LocalRedirect(returnUrl);
             }
 
-            return RedirectToPage("/Index");
+            return RedirectToPage("/Dashboard/Index");
         }
 
         if (result.IsLockedOut)

@@ -1,0 +1,20 @@
+@page
+@model SafeVault.Web.Pages.Dashboard.IndexModel
+@{
+    ViewData["Title"] = "User dashboard";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="mb-3">User dashboard</h1>
+        <p>Signed in as <strong>@User.Identity?.Name</strong>.</p>
+        <p>This page requires an authenticated account. Authorization is enforced on the server.</p>
+        <p>
+            @if (Model.OwnProfileId is not null)
+            {
+                <a class="btn btn-primary" asp-page="/Profiles/Details" asp-route-id="@Model.OwnProfileId">View my profile</a>
+            }
+            <a class="btn btn-outline-primary" asp-page="/Profiles/Search">Find a profile</a>
+        </p>
+    </div>
+</div>

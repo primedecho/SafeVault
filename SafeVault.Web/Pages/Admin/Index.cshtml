@@ -1,0 +1,16 @@
+@page
+@model SafeVault.Web.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Admin dashboard";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="mb-3">Admin dashboard</h1>
+        <p>Signed in as <strong>@User.Identity?.Name</strong> with the Admin role.</p>
+        <p>This page requires the Admin role. Hiding navigation links is not used as access control.</p>
+        <p>
+            <a class="btn btn-primary" asp-page="/Profiles/Search">Review stored profiles</a>
+        </p>
+    </div>
+</div>

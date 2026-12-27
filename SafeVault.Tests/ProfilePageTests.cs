@@ -14,8 +14,10 @@ public class ProfilePageTests
         _factory = new SafeVaultWebApplicationFactory();
         _client = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
-            AllowAutoRedirect = false
+            AllowAutoRedirect = false,
+            HandleCookies = true
         });
+        AuthTestHelper.LoginAsAdminAsync(_client).GetAwaiter().GetResult();
     }
 
     [TearDown]

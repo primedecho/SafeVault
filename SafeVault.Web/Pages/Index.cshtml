@@ -6,11 +6,20 @@
 
 <div class="text-center">
     <h1 class="display-4">SafeVault</h1>
-    <p>Register or sign in, then manage profiles with server-side validation and SQLite storage.</p>
+    <p>Register or sign in to open your dashboard. Administrators use a separate protected dashboard.</p>
     <p>
-        <a class="btn btn-primary" asp-page="/Account/Register">Register</a>
-        <a class="btn btn-outline-primary" asp-page="/Account/Login">Log in</a>
-        <a class="btn btn-outline-secondary" asp-page="/Profile">Open user profile form</a>
-        <a class="btn btn-outline-secondary" asp-page="/Profiles/Search">Find a stored profile</a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="btn btn-primary" asp-page="/Dashboard/Index">Open dashboard</a>
+            @if (User.IsInRole("Admin"))
+            {
+                <a class="btn btn-outline-primary" asp-page="/Admin/Index">Open admin dashboard</a>
+            }
+        }
+        else
+        {
+            <a class="btn btn-primary" asp-page="/Account/Register">Register</a>
+            <a class="btn btn-outline-primary" asp-page="/Account/Login">Log in</a>
+        }
     </p>
 </div>
