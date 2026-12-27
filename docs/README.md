@@ -2,9 +2,9 @@
 
 This directory holds project documentation for SafeVault.
 
-The current repository contains the initial solution scaffold:
+- [01-Input-Validation.md](01-Input-Validation.md) — profile form validation rules, server-side checks, anti-forgery protection, and output encoding
+
+The solution contains:
 
 - `SafeVault.Web` — ASP.NET Core Razor Pages application
 - `SafeVault.Tests` — NUnit test project that references the web application
-
-Application design, security, and operational notes will be added here as later stages are completed.
