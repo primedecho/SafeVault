@@ -1,16 +1,60 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using SafeVault.Web.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorPages();
 
-var connectionString = SqliteConnectionStringResolver.Resolve(
+var profileConnectionString = SqliteConnectionStringResolver.Resolve(
     builder.Configuration.GetConnectionString("SafeVault"),
     builder.Environment.ContentRootPath);
 
+var identityConnectionString = SqliteConnectionStringResolver.Resolve(
+    builder.Configuration.GetConnectionString("Identity") ?? "Data Source=App_Data/safevault-identity.db",
+    builder.Environment.ContentRootPath);
+
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlite(identityConnectionString));
+
+builder.Services
+    .AddIdentity<IdentityUser, IdentityRole>(options =>
+    {
+        options.Password.RequiredLength = RegisterPasswordPolicy.RequiredLength;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Password.RequiredUniqueChars = 4;
+
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+
+        options.User.RequireUniqueEmail = true;
+        options.SignIn.RequireConfirmedAccount = false;
+    })
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "SafeVault.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+    options.SlidingExpiration = true;
+    options.LoginPath = "/Account/Login";
+    options.LogoutPath = "/Account/Logout";
+    options.AccessDeniedPath = "/Account/Login";
+});
+
 builder.Services.AddSingleton(sp =>
     new SqliteUserProfileRepository(
-        connectionString,
+        profileConnectionString,
         sp.GetRequiredService<ILogger<SqliteUserProfileRepository>>()));
 builder.Services.AddSingleton<IUserProfileRepository>(sp =>
     sp.GetRequiredService<SqliteUserProfileRepository>());
@@ -19,7 +63,7 @@ builder.Services.AddSingleton(sp =>
 {
     var schemaPath = ResolveSchemaPath(builder.Environment);
     return new SqliteDatabaseInitializer(
-        connectionString,
+        profileConnectionString,
         schemaPath,
         sp.GetRequiredService<ILogger<SqliteDatabaseInitializer>>());
 });
@@ -36,11 +80,19 @@ app.UseHttpsRedirection();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapRazorPages()
    .WithStaticAssets();
+
+SqliteConnectionStringResolver.EnsureDatabaseDirectoryExists(identityConnectionString);
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var identityDb = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await identityDb.Database.EnsureCreatedAsync();
+}
 
 await app.Services.GetRequiredService<SqliteDatabaseInitializer>().InitializeAsync();
 
@@ -61,6 +113,11 @@ static string ResolveSchemaPath(IHostEnvironment environment)
     }
 
     return Path.GetFullPath(Path.Combine(environment.ContentRootPath, "..", "database.sql"));
+}
+
+internal static class RegisterPasswordPolicy
+{
+    public const int RequiredLength = 12;
 }
 
 public partial class Program;

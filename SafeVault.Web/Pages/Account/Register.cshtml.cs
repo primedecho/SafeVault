@@ -1,0 +1,75 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using SafeVault.Web.Data;
+using SafeVault.Web.Models;
+
+namespace SafeVault.Web.Pages.Account;
+
+public class RegisterModel : PageModel
+{
+    private readonly UserManager<IdentityUser> _userManager;
+    private readonly SignInManager<IdentityUser> _signInManager;
+    private readonly IUserProfileRepository _profiles;
+    private readonly ILogger<RegisterModel> _logger;
+
+    public RegisterModel(
+        UserManager<IdentityUser> userManager,
+        SignInManager<IdentityUser> signInManager,
+        IUserProfileRepository profiles,
+        ILogger<RegisterModel> logger)
+    {
+        _userManager = userManager;
+        _signInManager = signInManager;
+        _profiles = profiles;
+        _logger = logger;
+    }
+
+    [BindProperty]
+    public RegisterInput Input { get; set; } = new();
+
+    public void OnGet()
+    {
+    }
+
+    public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+        {
+            return Page();
+        }
+
+        var user = new IdentityUser
+        {
+            UserName = Input.Username,
+            Email = Input.Email
+        };
+
+        var createResult = await _userManager.CreateAsync(user, Input.Password);
+        if (!createResult.Succeeded)
+        {
+            foreach (var error in createResult.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Description);
+            }
+
+            return Page();
+        }
+
+        try
+        {
+            var profileResult = await _profiles.CreateAsync(Input.Username, Input.Email, cancellationToken);
+            if (profileResult.DuplicateUsername)
+            {
+                _logger.LogInformation("Identity account created for an existing profile username.");
+            }
+        }
+        catch (DataAccessException ex)
+        {
+            _logger.LogError(ex, "Identity account was created, but the profile record could not be stored.");
+        }
+
+        await _signInManager.SignInAsync(user, isPersistent: false);
+        return RedirectToPage("/Index");
+    }
+}
