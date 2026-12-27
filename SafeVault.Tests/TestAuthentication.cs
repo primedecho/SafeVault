@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using SafeVault.Web.Security;
 
 namespace SafeVault.Tests;
 
@@ -41,6 +42,7 @@ public class TestAuthentication
         var homeHtml = await home.Content.ReadAsStringAsync();
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location?.OriginalString, Does.Contain("/Dashboard"));
         Assert.That(homeHtml, Does.Contain(ValidUsername));
         Assert.That(homeHtml, Does.Contain("Log out"));
         Assert.That(homeHtml, Does.Not.Contain(ValidPassword));
@@ -71,6 +73,108 @@ public class TestAuthentication
     }
 
     [Test]
+    public async Task Register_EmptyFields_IsRejected()
+    {
+        var response = await PostRegisterAsync("", "", "", "");
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain("Username is required."));
+        Assert.That(html, Does.Contain("Email address is required."));
+        Assert.That(html, Does.Contain("Password is required."));
+        Assert.That(await UserExistsAsync(ValidUsername), Is.False);
+    }
+
+    [Test]
+    public async Task Register_InvalidEmail_IsRejected()
+    {
+        var response = await PostRegisterAsync(ValidUsername, "not-an-email", ValidPassword, ValidPassword);
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain("Enter a valid email address."));
+        Assert.That(await UserExistsAsync(ValidUsername), Is.False);
+    }
+
+    [Test]
+    public async Task Register_PasswordMismatch_IsRejected()
+    {
+        var response = await PostRegisterAsync(ValidUsername, ValidEmail, ValidPassword, "Vault!User9999");
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain("The password and confirmation password do not match."));
+        Assert.That(await UserExistsAsync(ValidUsername), Is.False);
+    }
+
+    [Test]
+    public async Task Register_DuplicateUsername_IsRejected()
+    {
+        await RegisterWithoutFollowingRedirectAsync();
+        await PostLogoutAsync();
+
+        var response = await PostRegisterAsync(ValidUsername, "other.user@example.com", ValidPassword, ValidPassword);
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain("already taken").IgnoreCase);
+        Assert.That(await CountUsersAsync(ValidUsername), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task Register_DoesNotStorePlaintextPassword()
+    {
+        await RegisterWithoutFollowingRedirectAsync();
+
+        var storedHash = await ReadPasswordHashAsync(ValidUsername);
+        Assert.That(storedHash, Is.Not.EqualTo(ValidPassword));
+        Assert.That(storedHash, Does.Not.Contain(ValidPassword));
+        Assert.That(storedHash, Does.StartWith("AQAAAA"));
+    }
+
+    [Test]
+    public async Task NewlyRegisteredAccount_ReceivesUserRoleOnly()
+    {
+        await RegisterWithoutFollowingRedirectAsync();
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+        var user = await userManager.FindByNameAsync(ValidUsername);
+        var roles = await userManager.GetRolesAsync(user!);
+
+        Assert.That(roles, Is.EquivalentTo(new[] { AppRoles.User }));
+        Assert.That(roles, Does.Not.Contain(AppRoles.Admin));
+    }
+
+    [Test]
+    public async Task Registration_IgnoresCallerSuppliedAdminRole()
+    {
+        var token = await GetAntiForgeryTokenAsync("/Account/Register");
+        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Input.Username"] = "sneaky_user",
+            ["Input.Email"] = "sneaky.user@example.com",
+            ["Input.Password"] = ValidPassword,
+            ["Input.ConfirmPassword"] = ValidPassword,
+            ["Role"] = AppRoles.Admin,
+            ["Input.Role"] = AppRoles.Admin,
+            ["__RequestVerificationToken"] = token
+        });
+
+        var response = await _client.PostAsync("/Account/Register", content);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+        var user = await userManager.FindByNameAsync("sneaky_user");
+        var roles = await userManager.GetRolesAsync(user!);
+
+        Assert.That(user, Is.Not.Null);
+        Assert.That(roles, Is.EquivalentTo(new[] { AppRoles.User }));
+        Assert.That(roles, Does.Not.Contain(AppRoles.Admin));
+    }
+
+    [Test]
     public async Task Login_ValidCredentials_Succeeds()
     {
         await RegisterWithoutFollowingRedirectAsync();
@@ -80,9 +184,13 @@ public class TestAuthentication
         var homeHtml = await (await _client.GetAsync("/")).Content.ReadAsStringAsync();
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location?.OriginalString, Does.Contain("/Dashboard"));
         Assert.That(homeHtml, Does.Contain(ValidUsername));
         Assert.That(homeHtml, Does.Contain("Log out"));
         AssertAuthCookieIssued(response);
+
+        var dashboard = await _client.GetAsync("/Dashboard");
+        Assert.That(dashboard.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
     [Test]
@@ -147,6 +255,10 @@ public class TestAuthentication
         Assert.That(logoutResponse.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         Assert.That(homeHtml, Does.Contain("Log in"));
         Assert.That(homeHtml, Does.Not.Contain("Log out"));
+
+        var dashboard = await _client.GetAsync("/Dashboard");
+        Assert.That(dashboard.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(dashboard.Headers.Location?.OriginalString, Does.Contain("/Account/Login"));
     }
 
     [Test]
@@ -238,6 +350,19 @@ public class TestAuthentication
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
         return await userManager.FindByNameAsync(username) is not null;
+    }
+
+    private async Task<int> CountUsersAsync(string username)
+    {
+        await using var connection = new SqliteConnection($"Data Source={_factory.IdentityDatabasePath}");
+        await connection.OpenAsync();
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM AspNetUsers WHERE UserName = $username;";
+        command.Parameters.AddWithValue("$username", username);
+
+        var result = await command.ExecuteScalarAsync();
+        return Convert.ToInt32(result);
     }
 
     private async Task<string> ReadPasswordHashAsync(string username)

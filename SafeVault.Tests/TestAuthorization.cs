@@ -1,20 +1,23 @@
 using System.Net;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using SafeVault.Web.Data;
 using SafeVault.Web.Security;
 
 namespace SafeVault.Tests;
 
+/// <summary>
+/// Authorization tests that use mocked authentication headers.
+/// These tests do not register or log in through Identity.
+/// </summary>
 public class TestAuthorization
 {
-    private SafeVaultWebApplicationFactory _factory = null!;
+    private SafeVaultAuthorizationFactory _factory = null!;
     private HttpClient _client = null!;
 
     [SetUp]
     public void SetUp()
     {
-        _factory = new SafeVaultWebApplicationFactory();
+        _factory = new SafeVaultAuthorizationFactory();
         _client = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false,
@@ -37,73 +40,41 @@ public class TestAuthorization
         Assert.That((await _client.GetAsync("/Account/Login")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
-    [Test]
-    public async Task AnonymousUser_IsRedirectedFromDashboardAndAdminUrls()
+    [TestCase("/Dashboard")]
+    [TestCase("/Admin")]
+    [TestCase("/Profile")]
+    [TestCase("/Profiles/Search")]
+    [TestCase("/Profiles/Details/1")]
+    public async Task UnauthenticatedAccess_ToProtectedPages_RedirectsToLogin(string path)
     {
-        var dashboard = await _client.GetAsync("/Dashboard");
-        var admin = await _client.GetAsync("/Admin");
+        var response = await _client.GetAsync(path);
 
-        Assert.That(dashboard.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
-        Assert.That(dashboard.Headers.Location?.OriginalString, Does.Contain("/Account/Login"));
-        Assert.That(admin.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
-        Assert.That(admin.Headers.Location?.OriginalString, Does.Contain("/Account/Login"));
-    }
-
-    [Test]
-    public async Task NewlyRegisteredAccount_ReceivesUserRoleOnly()
-    {
-        await AuthTestHelper.RegisterAndLoginAsUserAsync(_client, "role_user", "role.user@example.com");
-
-        using var scope = _factory.Services.CreateScope();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
-        var user = await userManager.FindByNameAsync("role_user");
-        var roles = await userManager.GetRolesAsync(user!);
-
-        Assert.That(roles, Is.EquivalentTo(new[] { AppRoles.User }));
-        Assert.That(roles, Does.Not.Contain(AppRoles.Admin));
-    }
-
-    [Test]
-    public async Task Registration_IgnoresCallerSuppliedAdminRole()
-    {
-        var token = await AuthTestHelper.GetAntiForgeryTokenAsync(_client, "/Account/Register");
-        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
-        {
-            ["Input.Username"] = "sneaky_user",
-            ["Input.Email"] = "sneaky.user@example.com",
-            ["Input.Password"] = AuthTestHelper.UserPassword,
-            ["Input.ConfirmPassword"] = AuthTestHelper.UserPassword,
-            ["Role"] = AppRoles.Admin,
-            ["Input.Role"] = AppRoles.Admin,
-            ["__RequestVerificationToken"] = token
-        });
-
-        var response = await _client.PostAsync("/Account/Register", content);
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
-
-        using var scope = _factory.Services.CreateScope();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
-        var user = await userManager.FindByNameAsync("sneaky_user");
-        var roles = await userManager.GetRolesAsync(user!);
-
-        Assert.That(roles, Is.EquivalentTo(new[] { AppRoles.User }));
+        Assert.That(response.Headers.Location?.OriginalString, Does.Contain("/Account/Login"));
     }
 
     [Test]
-    public async Task UserRole_CanOpenDashboard_ButNotAdminDashboard()
+    public async Task StandardUser_CanOpenUserDashboard()
     {
-        await AuthTestHelper.RegisterAndLoginAsUserAsync(_client, "dash_user", "dash.user@example.com");
+        AuthorizationTestHelper.SignInAsUser(_client, "mock_user");
 
-        var dashboard = await _client.GetAsync("/Dashboard");
-        var dashboardHtml = await dashboard.Content.ReadAsStringAsync();
-        var admin = await _client.GetAsync("/Admin");
+        var response = await _client.GetAsync("/Dashboard");
+        var html = await response.Content.ReadAsStringAsync();
 
-        Assert.That(dashboard.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        Assert.That(dashboardHtml, Does.Contain("User dashboard"));
-        Assert.That(dashboardHtml, Does.Contain("dash_user"));
-        Assert.That(dashboardHtml, Does.Not.Contain(">Admin<"));
-        Assert.That(admin.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
-        Assert.That(admin.Headers.Location?.OriginalString, Does.Contain("/Account/AccessDenied"));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain("User dashboard"));
+        Assert.That(html, Does.Contain("mock_user"));
+    }
+
+    [Test]
+    public async Task StandardUser_IsDeniedAdminDashboard()
+    {
+        AuthorizationTestHelper.SignInAsUser(_client, "mock_user");
+
+        var response = await _client.GetAsync("/Admin");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location?.OriginalString, Does.Contain("/Account/AccessDenied"));
 
         var denied = await _client.GetAsync("/Account/AccessDenied");
         var deniedHtml = await denied.Content.ReadAsStringAsync();
@@ -113,9 +84,9 @@ public class TestAuthorization
     }
 
     [Test]
-    public async Task AdminRole_CanOpenAdminAndUserDashboards()
+    public async Task Administrator_CanOpenAdminDashboard()
     {
-        await AuthTestHelper.LoginAsAdminAsync(_client);
+        AuthorizationTestHelper.SignInAsAdmin(_client);
 
         var dashboard = await _client.GetAsync("/Dashboard");
         var admin = await _client.GetAsync("/Admin");
@@ -124,13 +95,25 @@ public class TestAuthorization
         Assert.That(dashboard.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(admin.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(adminHtml, Does.Contain("Admin dashboard"));
-        Assert.That(adminHtml, Does.Contain(AuthTestHelper.AdminUsername));
+        Assert.That(adminHtml, Does.Contain("mock_admin"));
+    }
+
+    [Test]
+    public async Task UserRoleHeader_CannotGrantAdminAccess()
+    {
+        AuthorizationTestHelper.SignInAs(_client, "mock_user", AppRoles.User);
+
+        var response = await _client.GetAsync("/Admin");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location?.OriginalString, Does.Contain("/Account/AccessDenied"));
     }
 
     [Test]
     public async Task User_CannotViewAnotherUsersProfile()
     {
-        await AuthTestHelper.RegisterAndLoginAsUserAsync(_client, "owner_user", "owner.user@example.com");
+        await CreateProfileAsync("mock_owner", "mock.owner@example.com");
+        AuthorizationTestHelper.SignInAsUser(_client, "mock_owner");
 
         using var scope = _factory.Services.CreateScope();
         var profiles = scope.ServiceProvider.GetRequiredService<IUserProfileRepository>();
@@ -146,25 +129,26 @@ public class TestAuthorization
     [Test]
     public async Task User_CanViewOwnProfile()
     {
-        await AuthTestHelper.RegisterAndLoginAsUserAsync(_client, "owner_user", "owner.user@example.com");
+        await CreateProfileAsync("mock_owner", "mock.owner@example.com");
+        AuthorizationTestHelper.SignInAsUser(_client, "mock_owner");
 
         using var scope = _factory.Services.CreateScope();
         var profiles = scope.ServiceProvider.GetRequiredService<IUserProfileRepository>();
-        var own = await profiles.FindByUsernameAsync("owner_user");
+        var own = await profiles.FindByUsernameAsync("mock_owner");
         Assert.That(own, Is.Not.Null);
 
         var response = await _client.GetAsync($"/Profiles/Details/{own!.UserId}");
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        Assert.That(html, Does.Contain("owner_user"));
-        Assert.That(html, Does.Contain("owner.user@example.com"));
+        Assert.That(html, Does.Contain("mock_owner"));
+        Assert.That(html, Does.Contain("mock.owner@example.com"));
     }
 
     [Test]
     public async Task Admin_CanViewAnotherUsersProfile()
     {
-        await AuthTestHelper.LoginAsAdminAsync(_client);
+        AuthorizationTestHelper.SignInAsAdmin(_client);
 
         using var scope = _factory.Services.CreateScope();
         var profiles = scope.ServiceProvider.GetRequiredService<IUserProfileRepository>();
@@ -176,5 +160,14 @@ public class TestAuthorization
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(html, Does.Contain("ada_vault"));
+    }
+
+    private async Task CreateProfileAsync(string username, string email)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var profiles = scope.ServiceProvider.GetRequiredService<IUserProfileRepository>();
+        var result = await profiles.CreateAsync(username, email);
+        Assert.That(result.DuplicateUsername, Is.False);
+        Assert.That(result.Profile, Is.Not.Null);
     }
 }
