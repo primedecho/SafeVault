@@ -4,6 +4,7 @@ This directory holds project documentation for SafeVault.
 
 - [01-Input-Validation.md](01-Input-Validation.md) — profile form validation rules, server-side checks, anti-forgery protection, and output encoding
 - [02-SQL-Injection-Prevention.md](02-SQL-Injection-Prevention.md) — SQL injection, parameterized queries, and SQLite data access
+- [03-Initial-Security-Tests.md](03-Initial-Security-Tests.md) — NUnit validation, SQL injection, and XSS tests with recorded results
 
 The solution contains:
 

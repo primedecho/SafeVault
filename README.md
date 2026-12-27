@@ -1,6 +1,6 @@
 # SafeVault
 
-SafeVault is an ASP.NET Core Razor Pages web application with an NUnit test project. The current stage provides a validated user profile form and SQLite persistence with parameterized queries.
+SafeVault is an ASP.NET Core Razor Pages web application with an NUnit test project. The current stage provides a validated user profile form, SQLite persistence with parameterized queries, and automated security tests.
 
 ## Solution structure
 
@@ -51,4 +51,4 @@ dotnet user-secrets init --project SafeVault.Web
 
 ## Documentation
 
-See the [docs](docs/) directory for additional project documentation, including [input validation](docs/01-Input-Validation.md) and [SQL injection prevention](docs/02-SQL-Injection-Prevention.md).
+See the [docs](docs/) directory for additional project documentation, including [input validation](docs/01-Input-Validation.md), [SQL injection prevention](docs/02-SQL-Injection-Prevention.md), and [initial security tests](docs/03-Initial-Security-Tests.md).
