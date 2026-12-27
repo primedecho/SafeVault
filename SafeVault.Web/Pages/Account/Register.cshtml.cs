@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Options;
 using SafeVault.Web.Data;
 using SafeVault.Web.Models;
 using SafeVault.Web.Security;
@@ -12,17 +13,20 @@ public class RegisterModel : PageModel
     private readonly UserManager<IdentityUser> _userManager;
     private readonly SignInManager<IdentityUser> _signInManager;
     private readonly IUserProfileRepository _profiles;
+    private readonly AdminProvisioningOptions _adminProvisioning;
     private readonly ILogger<RegisterModel> _logger;
 
     public RegisterModel(
         UserManager<IdentityUser> userManager,
         SignInManager<IdentityUser> signInManager,
         IUserProfileRepository profiles,
+        IOptions<AdminProvisioningOptions> adminProvisioning,
         ILogger<RegisterModel> logger)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _profiles = profiles;
+        _adminProvisioning = adminProvisioning.Value;
         _logger = logger;
     }
 
@@ -37,6 +41,13 @@ public class RegisterModel : PageModel
     {
         if (!ModelState.IsValid)
         {
+            return Page();
+        }
+
+        if (!string.IsNullOrWhiteSpace(_adminProvisioning.Username) &&
+            string.Equals(Input.Username, _adminProvisioning.Username, StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError("Input.Username", "That username is reserved.");
             return Page();
         }
 

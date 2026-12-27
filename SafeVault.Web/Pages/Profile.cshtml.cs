@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using SafeVault.Web.Data;
 using SafeVault.Web.Models;
+using SafeVault.Web.Security;
 
 namespace SafeVault.Web.Pages;
 
@@ -33,6 +34,13 @@ public class ProfileModel : PageModel
         // with DataAnnotations before any submitted values are accepted.
         if (!ModelState.IsValid)
         {
+            return Page();
+        }
+
+        if (!User.IsInRole(AppRoles.Admin) &&
+            !string.Equals(User.Identity?.Name, Input.Username, StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError("Input.Username", "You can only create a profile for your own account.");
             return Page();
         }
 

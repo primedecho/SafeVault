@@ -84,6 +84,13 @@ public sealed class IdentityRoleInitializer
         }
 
         var admin = await _userManager.FindByNameAsync(_options.Username);
+        if (admin is not null && !await _userManager.IsInRoleAsync(admin, AppRoles.Admin))
+        {
+            _logger.LogWarning(
+                "Administrator provisioning skipped because the configured username already belongs to a non-admin account.");
+            return;
+        }
+
         if (admin is null)
         {
             admin = new IdentityUser

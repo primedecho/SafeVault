@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace SafeVault.Tests;
 
-internal sealed class SafeVaultWebApplicationFactory : WebApplicationFactory<Program>
+internal class SafeVaultWebApplicationFactory : WebApplicationFactory<Program>
 {
     public string DatabasePath { get; } = Path.Combine(
         Path.GetTempPath(),
