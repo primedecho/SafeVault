@@ -4,28 +4,29 @@
     ViewData["Title"] = "Stored profile";
 }
 
-<div class="row justify-content-center">
-    <div class="col-lg-7">
-        <h1 class="mb-3">Stored profile</h1>
+<section class="page-card">
+    <header class="page-header">
+        <p class="eyebrow">Stored record</p>
+        <h1>Stored profile</h1>
+    </header>
 
-        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-        {
-            <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
-        }
-        else if (Model.Profile is not null)
-        {
-            <dl class="row">
-                <dt class="col-sm-4">User ID</dt>
-                <dd class="col-sm-8">@Model.Profile.UserId</dd>
-                <dt class="col-sm-4">Username</dt>
-                <dd class="col-sm-8">@Model.Profile.Username</dd>
-                <dt class="col-sm-4">Email address</dt>
-                <dd class="col-sm-8">@Model.Profile.Email</dd>
-            </dl>
-        }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+    }
+    else if (Model.Profile is not null)
+    {
+        <dl class="detail-list">
+            <dt>User ID</dt>
+            <dd>@Model.Profile.UserId</dd>
+            <dt>Username</dt>
+            <dd>@Model.Profile.Username</dd>
+            <dt>Email address</dt>
+            <dd>@Model.Profile.Email</dd>
+        </dl>
+    }
 
-        <p>
-            <a asp-page="/Profiles/Search">Back to search</a>
-        </p>
+    <div class="page-actions">
+        <a class="btn btn-outline-primary" asp-page="/Profiles/Search">Back to search</a>
     </div>
-</div>
+</section>

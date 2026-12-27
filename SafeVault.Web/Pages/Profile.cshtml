@@ -4,62 +4,63 @@
     ViewData["Title"] = "User profile";
 }
 
-<div class="row justify-content-center">
-    <div class="col-lg-7">
-        <h1 class="mb-3">User profile</h1>
-        <p class="text-muted">
+<section class="page-card">
+    <header class="page-header">
+        <p class="eyebrow">Profile record</p>
+        <h1>User profile</h1>
+        <p>
             Enter a username and email address. Invalid values are rejected.
             Successful submissions are stored in SQLite and shown using Razor output encoding.
         </p>
+    </header>
 
-        @if (Model.AcceptedProfile is not null)
-        {
-            <div class="alert alert-success" role="status">
-                <h2 class="h5">Profile accepted</h2>
-                <dl class="row mb-0">
-                    <dt class="col-sm-4">User ID</dt>
-                    <dd class="col-sm-8">@Model.AcceptedProfile.UserId</dd>
-                    <dt class="col-sm-4">Username</dt>
-                    <dd class="col-sm-8">@Model.AcceptedProfile.Username</dd>
-                    <dt class="col-sm-4">Email address</dt>
-                    <dd class="col-sm-8">@Model.AcceptedProfile.Email</dd>
-                </dl>
+    @if (Model.AcceptedProfile is not null)
+    {
+        <div class="alert alert-success" role="status">
+            <h2 class="h5">Profile accepted</h2>
+            <dl class="detail-list">
+                <dt>User ID</dt>
+                <dd>@Model.AcceptedProfile.UserId</dd>
+                <dt>Username</dt>
+                <dd>@Model.AcceptedProfile.Username</dd>
+                <dt>Email address</dt>
+                <dd>@Model.AcceptedProfile.Email</dd>
+            </dl>
+        </div>
+    }
+
+    <form method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="validation-summary-box" role="alert"></div>
+
+        <div class="mb-3">
+            <label asp-for="Input.Username" class="form-label"></label>
+            <input asp-for="Input.Username"
+                   class="form-control"
+                   autocomplete="username"
+                   maxlength="@UserProfileInput.UsernameMaxLength"
+                   aria-required="true" />
+            <div class="form-text">
+                3–32 characters. Letters, digits, underscores, and hyphens only.
             </div>
-        }
+            <span asp-validation-for="Input.Username" class="text-danger"></span>
+        </div>
 
-        <form method="post" novalidate>
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-            <div class="mb-3">
-                <label asp-for="Input.Username" class="form-label"></label>
-                <input asp-for="Input.Username"
-                       class="form-control"
-                       autocomplete="username"
-                       maxlength="@UserProfileInput.UsernameMaxLength"
-                       aria-required="true" />
-                <div class="form-text">
-                    3–32 characters. Letters, digits, underscores, and hyphens only.
-                </div>
-                <span asp-validation-for="Input.Username" class="text-danger"></span>
+        <div class="mb-3">
+            <label asp-for="Input.Email" class="form-label"></label>
+            <input asp-for="Input.Email"
+                   class="form-control"
+                   autocomplete="email"
+                   maxlength="@UserProfileInput.EmailMaxLength"
+                   aria-required="true" />
+            <div class="form-text">
+                Use a complete address such as name@example.com (maximum 254 characters).
             </div>
+            <span asp-validation-for="Input.Email" class="text-danger"></span>
+        </div>
 
-            <div class="mb-3">
-                <label asp-for="Input.Email" class="form-label"></label>
-                <input asp-for="Input.Email"
-                       class="form-control"
-                       autocomplete="email"
-                       maxlength="@UserProfileInput.EmailMaxLength"
-                       aria-required="true" />
-                <div class="form-text">
-                    Use a complete address such as name@example.com (maximum 254 characters).
-                </div>
-                <span asp-validation-for="Input.Email" class="text-danger"></span>
-            </div>
-
-            <button type="submit" class="btn btn-primary">Submit</button>
-        </form>
-    </div>
-</div>
+        <button type="submit" class="btn btn-primary">Submit</button>
+    </form>
+</section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

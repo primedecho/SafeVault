@@ -4,10 +4,14 @@
     ViewData["Title"] = "Home page";
 }
 
-<div class="text-center">
-    <h1 class="display-4">SafeVault</h1>
-    <p>Register or sign in to open your dashboard. Administrators use a separate protected dashboard.</p>
-    <p>
+<section class="hero">
+    <p class="eyebrow">Protected demonstration workspace</p>
+    <h1>SafeVault</h1>
+    <p class="lede">
+        Register or sign in to open your dashboard. Administrators use a separate protected dashboard.
+        SafeVault stores only fictional demonstration profile data.
+    </p>
+    <div class="hero-actions">
         @if (User.Identity?.IsAuthenticated == true)
         {
             <a class="btn btn-primary" asp-page="/Dashboard/Index">Open dashboard</a>
@@ -21,5 +25,20 @@
             <a class="btn btn-primary" asp-page="/Account/Register">Register</a>
             <a class="btn btn-outline-primary" asp-page="/Account/Login">Log in</a>
         }
-    </p>
-</div>
+    </div>
+</section>
+
+<section class="status-grid" aria-label="Security status">
+    <article class="status-card">
+        <h2>Authentication</h2>
+        <p>Passwords are hashed by ASP.NET Core Identity. Failed sign-in attempts return a generic error.</p>
+    </article>
+    <article class="status-card">
+        <h2>Authorization</h2>
+        <p>Dashboards and profile pages are checked on the server. Hidden navigation is not used as access control.</p>
+    </article>
+    <article class="status-card">
+        <h2>Data handling</h2>
+        <p>Profile lookups use parameterized SQLite queries. Untrusted values are encoded before they are rendered.</p>
+    </article>
+</section>

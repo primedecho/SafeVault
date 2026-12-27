@@ -4,17 +4,34 @@
     ViewData["Title"] = "User dashboard";
 }
 
-<div class="row justify-content-center">
-    <div class="col-lg-7">
-        <h1 class="mb-3">User dashboard</h1>
+<section class="page-card wide">
+    <header class="page-header">
+        <p class="eyebrow">Signed-in workspace</p>
+        <h1>User dashboard</h1>
         <p>Signed in as <strong>@User.Identity?.Name</strong>.</p>
-        <p>This page requires an authenticated account. Authorization is enforced on the server.</p>
-        <p>
-            @if (Model.OwnProfileId is not null)
-            {
-                <a class="btn btn-primary" asp-page="/Profiles/Details" asp-route-id="@Model.OwnProfileId">View my profile</a>
-            }
-            <a class="btn btn-outline-primary" asp-page="/Profiles/Search">Find a profile</a>
-        </p>
+        <p><span class="status-pill">Authenticated session</span></p>
+    </header>
+
+    <div class="dashboard-grid">
+        <article class="panel">
+            <h2>Access</h2>
+            <p>This page requires an authenticated account. Authorization is enforced on the server.</p>
+        </article>
+        <article class="panel">
+            <h2>Your profile</h2>
+            <p>You can open the profile that matches your account. Other users' records stay private.</p>
+        </article>
+        <article class="panel">
+            <h2>Demonstration data</h2>
+            <p>Search results use fictional profiles only. No financial records or password vault items are stored.</p>
+        </article>
     </div>
-</div>
+
+    <div class="page-actions">
+        @if (Model.OwnProfileId is not null)
+        {
+            <a class="btn btn-primary" asp-page="/Profiles/Details" asp-route-id="@Model.OwnProfileId">View my profile</a>
+        }
+        <a class="btn btn-outline-primary" asp-page="/Profiles/Search">Find a profile</a>
+    </div>
+</section>

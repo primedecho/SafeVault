@@ -1,8 +1,19 @@
 ﻿@page
 @model PrivacyModel
 @{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Privacy";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<section class="page-card">
+    <header class="page-header">
+        <p class="eyebrow">Data handling</p>
+        <h1>Privacy</h1>
+        <p>SafeVault is a local demonstration application. It uses fictional profile data only.</p>
+    </header>
+    <div class="panel">
+        <h2>What is stored</h2>
+        <p>Account credentials are handled by ASP.NET Core Identity. Profile records contain a username and email address for demonstration lookups.</p>
+        <h2>What is not stored</h2>
+        <p class="mb-0">SafeVault does not store financial records, payment details, or a password vault.</p>
+    </div>
+</section>

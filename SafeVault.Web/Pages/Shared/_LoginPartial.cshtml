@@ -2,34 +2,34 @@
 @using SafeVault.Web.Security
 @inject SignInManager<IdentityUser> SignInManager
 
-<ul class="navbar-nav">
+<ul class="navbar-nav align-items-md-center gap-md-2">
 @if (SignInManager.IsSignedIn(User))
 {
     <li class="nav-item">
-        <a class="nav-link text-dark" asp-page="/Dashboard/Index">Dashboard</a>
+        <a class="nav-link" asp-page="/Dashboard/Index">Dashboard</a>
     </li>
     @if (User.IsInRole(AppRoles.Admin))
     {
         <li class="nav-item">
-            <a class="nav-link text-dark" asp-page="/Admin/Index">Admin</a>
+            <a class="nav-link" asp-page="/Admin/Index">Admin</a>
         </li>
     }
     <li class="nav-item">
-        <span class="nav-link text-dark">@User.Identity?.Name</span>
+        <span class="user-chip">@User.Identity?.Name</span>
     </li>
     <li class="nav-item">
-        <form class="d-inline" asp-page="/Account/Logout" method="post">
-            <button type="submit" class="nav-link btn btn-link text-dark">Log out</button>
+        <form asp-page="/Account/Logout" method="post">
+            <button type="submit" class="nav-link btn btn-link">Log out</button>
         </form>
     </li>
 }
 else
 {
     <li class="nav-item">
-        <a class="nav-link text-dark" asp-page="/Account/Register">Register</a>
+        <a class="nav-link" asp-page="/Account/Register">Register</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link text-dark" asp-page="/Account/Login">Log in</a>
+        <a class="nav-link" asp-page="/Account/Login">Log in</a>
     </li>
 }
 </ul>
